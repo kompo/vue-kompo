@@ -70,7 +70,7 @@ export default {
             ])
         },
         $_setInitialValue(){
-            this.component.value = this.$_value || this.$_emptyValue
+            this.component.value = this.$_value ?? this.$_emptyValue
 
             this.component.options.forEach((option, key) => {
                 if(this.$_multiple) {
