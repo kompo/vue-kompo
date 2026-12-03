@@ -96,9 +96,9 @@ export default {
     created(){   
         var VueScrollTo = require('vue-scrollto')
 
-        this.selectedDate = _.isEmpty(this.initial) ? 
-                                this.formatDate(new Date()) : //today
-                                this.initial.selectedDate
+        this.selectedDate = _.get(this.initial, 'selectedDate') || //user's month, kept across reloads
+                                this.component.selectedDate || //set on the PHP Query ('Y-m-d')
+                                this.formatDate(new Date()) //today
 
     },
     mounted(){
