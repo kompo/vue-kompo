@@ -42,7 +42,7 @@ export default {
     },
     methods: {
         increment(){
-            if(this.$_value + 1 > this.$_inputMax)
+            if(parseInt(this.$_value || 0) + 1 > this.$_inputMax)
                 return
 
             this.component.value = parseInt(this.$_value || 0) + 1
@@ -50,7 +50,7 @@ export default {
             this.$_changeAction()
         },
         decrement(){
-            if(this.$_value - 1 < this.$_inputMin)
+            if(parseInt(this.$_value || 0) - 1 < this.$_inputMin)
                 return
 
             this.component.value = parseInt(this.$_value || 0) - 1
