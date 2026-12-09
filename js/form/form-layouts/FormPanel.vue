@@ -129,7 +129,7 @@ export default {
 
                 var isContentSwap = this.hasElements
 
-                if (!isContentSwap) {
+                if (!isContentSwap || options.included) {
                     this.reset()
                 }
 
