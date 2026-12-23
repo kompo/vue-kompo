@@ -1,7 +1,7 @@
 <template>
     <transition name="fadeIn">
         <div class="vlMask" v-show="modals.length">
-            <transition-group :name="transitionName">
+            <transition-group :name="transitionName" :duration="{ enter: 300, leave: 250 }">
                 <vl-modal
                     v-for="(modal, key) in modals"
                     :key="modal.id"
@@ -48,7 +48,7 @@ export default {
                 }),
             }));
 
-            this.transitionName = options.transitionName;
+            this.transitionName = options.transitionName || 'modal';
         },
         closeByIndex(index){
             this.modals.splice(index)
