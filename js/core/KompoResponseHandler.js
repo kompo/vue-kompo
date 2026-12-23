@@ -63,7 +63,7 @@ export default class KompoResponseHandler {
                     if (vueInstance.redirect) {
                         vueInstance.redirect(responseData.url)
                     } else {
-                        window.location.href = responseData.url
+                        window._kompo.visit(responseData.url, { turbo: !vueInstance.$_config('turboDisabled') })
                     }
                 }, options.delay || 50)
                 break

@@ -11,7 +11,6 @@ import Layout from './mixins/Layout'
 import Alert from '../core/Alert'
 import IsKomponent from '../mixins/IsKomponent'
 import DoesAxiosRequests from '../form/mixins/DoesAxiosRequests'
-import TurboClick from '../core/TurboClick'
 import KompoResponseHandler from '../core/KompoResponseHandler'
 
 export default {
@@ -85,12 +84,7 @@ export default {
             //redirect route coming from controller
             if(this.formUrl != r.request.responseURL){
 
-                //if(this.component.noTurbo) {
-                    setTimeout( () => {this.redirect(r.request.responseURL)}, 50)
-
-                /*}else{
-                    new TurboClick(this.$vnode).displayResponse(r)
-                }*/
+                setTimeout( () => {this.redirect(r.request.responseURL)}, 50)
             }
             //check responseInModal() helper
             if(r.data.inModal)
@@ -124,7 +118,7 @@ export default {
             this.$_state({ redirecting: this.redirectMessage })
         },
         redirect(url) {
-            window.location.href = url
+            window._kompo.visit(url, { turbo: !this.component.noTurbo })
         },
         triggerRefreshForm(ajaxPayload){
             if(this.refreshing)

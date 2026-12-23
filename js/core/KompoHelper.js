@@ -143,9 +143,9 @@ export default class KompoHelper {
      */
     redirect(url, delay = 0) {
         if (delay) {
-            setTimeout(() => window.location.href = url, delay)
+            setTimeout(() => window._kompo.visit(url), delay)
         } else {
-            window.location.href = url
+            window._kompo.visit(url)
         }
         return this
     }

@@ -1,6 +1,5 @@
 import KompoAxios from './KompoAxios'
 import Alert from './Alert'
-import TurboClick from './TurboClick'
 import KompoResponseHandler from './KompoResponseHandler'
 import { buildJsCtx, KompoHelper } from './KompoHelper'
 
@@ -429,19 +428,21 @@ export default class Action {
     }
     redirectAction(response){
     	if(this.$_config('redirectUrl') === true){
-            setTimeout( () => { this.redirect(response.request.responseURL) }, 300)
+            const isPage = (response.headers['content-type'] || '').includes('text/html')
+            setTimeout( () => { this.redirect(response.request.responseURL, isPage) }, 300)
         }else if(this.$_config('redirectUrl')){
             setTimeout( () => { this.redirect(this.$_config('redirectUrl')) }, 300)
         }
     }
 
     /* internal */
-    redirect(url){
-        if(this.vue.component && this.vue.component.turbo){
-            new TurboClick(this.vue.$vnode, url).trigger()
-        }else{
-            window.location.href = url
-        }
+    redirect(url, isPage = true){
+        const component = this.vue.component
+
+        window._kompo.visit(url, {
+            turbo: isPage && !this.vue.$_config('turboDisabled'),
+            vnode: component && component.turbo ? this.vue.$vnode : null,
+        })
     }
     getPayloadFor(payloadKey) {
         return Object.assign(
