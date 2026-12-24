@@ -21,8 +21,11 @@ export default {
                 ...this.$_defaultTriggerAttributes,
                 href: this.component.href || 'javascript:void(0)',
                 target: this.component.target,
-                'aria-current': this.$_config('active') ? 'page' : null
+                ...(this.isCurrentPage ? { 'aria-current': 'page' } : {})
             }
+        },
+        isCurrentPage(){ //active also covers the pages under the link
+            return this.$_config('active') && new URL(this.component.href, window.location.href).pathname == window.location.pathname
         },
         $_customClassArray(){
             return [
