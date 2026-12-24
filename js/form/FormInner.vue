@@ -12,6 +12,7 @@ import Alert from '../core/Alert'
 import IsKomponent from '../mixins/IsKomponent'
 import DoesAxiosRequests from '../form/mixins/DoesAxiosRequests'
 import KompoResponseHandler from '../core/KompoResponseHandler'
+import { pageTimeout } from '../core/pageLife'
 
 export default {
     mixins: [Layout, IsKomponent, DoesAxiosRequests],
@@ -73,18 +74,18 @@ export default {
             //redirect route predefined in form
             if(this.redirectUrl){
                 this.setRedirecting()
-                setTimeout( () => {this.redirect(this.redirectUrl)}, 300)
+                pageTimeout(this, () => {this.redirect(this.redirectUrl)}, 300)
             }
             
             //redirect route coming from response
             if (r?.data?.kompoRedirectTo) {
-                setTimeout( () => {this.redirect(r?.data?.kompoRedirectTo)}, 50)
+                pageTimeout(this, () => {this.redirect(r?.data?.kompoRedirectTo)}, 50)
             }
 
             //redirect route coming from controller
             if(this.formUrl != r.request.responseURL){
 
-                setTimeout( () => {this.redirect(r.request.responseURL)}, 50)
+                pageTimeout(this, () => {this.redirect(r.request.responseURL)}, 50)
             }
             //check responseInModal() helper
             if(r.data.inModal)

@@ -350,7 +350,7 @@ export default {
             .catch(e => {
                 this.isBrowsing = false
                 console.log('Error in Query.vue', e)
-                if (e.response.status == 422){
+                if (e.response?.status == 422){
                     this.$_validate(e.response.data.errors)
                 }else{
                     this.$_kAxios.$_handleAjaxError(e) 

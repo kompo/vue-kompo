@@ -2,6 +2,7 @@ import KompoAxios from './KompoAxios'
 import Alert from './Alert'
 import KompoResponseHandler from './KompoResponseHandler'
 import { buildJsCtx, KompoHelper } from './KompoHelper'
+import { pageTimeout } from './pageLife'
 
 export default class Action {
 	constructor(action, vue){
@@ -36,7 +37,7 @@ export default class Action {
             Action._throttleTimestamps[throttleKey] = now
             this._executeAction(parameters)
         } else if (delay) {
-            setTimeout(() => {
+            pageTimeout(this.vue, () => {
                 this._executeAction(parameters)
             }, delay)
         } else {
@@ -98,7 +99,7 @@ export default class Action {
         let parentKomponentInfo = this.getParentKomponentInfo()
 
         if(!parentKomponentInfo.canSubmit){
-            setTimeout( () => { this.submitFormAction() }, 100)
+            pageTimeout(this.vue, () => { this.submitFormAction() }, 100)
             return
         }
 
@@ -133,7 +134,7 @@ export default class Action {
             this.vue.$_state({ loading: false })
             this.vue.$_state({ hasError: true })
 
-            if (e instanceof axios.Cancel) {return;}
+            if (!e.response) {return;} //cancelled, stopped or offline
 
             if(e.response.status == 449){
                 let message = e.response.data.message || e.response.data
@@ -429,9 +430,9 @@ export default class Action {
     redirectAction(response){
     	if(this.$_config('redirectUrl') === true){
             const isPage = (response.headers['content-type'] || '').includes('text/html')
-            setTimeout( () => { this.redirect(response.request.responseURL, isPage) }, 300)
+            pageTimeout(this.vue, () => { this.redirect(response.request.responseURL, isPage) }, 300)
         }else if(this.$_config('redirectUrl')){
-            setTimeout( () => { this.redirect(this.$_config('redirectUrl')) }, 300)
+            pageTimeout(this.vue, () => { this.redirect(this.$_config('redirectUrl')) }, 300)
         }
     }
 

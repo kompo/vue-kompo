@@ -1,5 +1,6 @@
 import Action from './Action'
 import Alert from './Alert'
+import { pageRequest } from './pageLife'
 
 export default class KompoAxios{
 
@@ -218,13 +219,13 @@ export default class KompoAxios{
                     })
     }
     $_axios(axiosRequest){
-        return axios(axiosRequest)
+        return pageRequest(this.$_element, axiosRequest)
     }
     $_handleAjaxError(e){
 
         console.log(e)
 
-        if(e.__CANCEL__) //to catch throw axios.Cancel
+        if(!e.response) //cancelled, stopped or offline
             return
 
         if(![419, 401].includes(e.response.status))
