@@ -55,6 +55,7 @@ export default {
         }
     },
     mounted(){
+        this.$_vlOff('vlAlertShow') //a page left behind may still listen
         this.$_vlOn('vlAlertShow', (alert) => {
             this.addAlert(alert)
         })
