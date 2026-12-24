@@ -1,5 +1,6 @@
 import Alert from './Alert'
 import { buildJsCtx } from './KompoHelper'
+import { pageTimeout } from './pageLife'
 
 /**
  * Global handler for Kompo dynamic responses
@@ -59,11 +60,11 @@ export default class KompoResponseHandler {
                 break
                 
             case 'redirect':
-                setTimeout(() => {
+                pageTimeout(vueInstance, () => {
                     if (vueInstance.redirect) {
                         vueInstance.redirect(responseData.url)
                     } else {
-                        window.location.href = responseData.url
+                        window._kompo.visit(responseData.url, { turbo: !vueInstance.$_config('turboDisabled') })
                     }
                 }, options.delay || 50)
                 break

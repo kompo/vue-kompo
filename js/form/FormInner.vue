@@ -11,8 +11,8 @@ import Layout from './mixins/Layout'
 import Alert from '../core/Alert'
 import IsKomponent from '../mixins/IsKomponent'
 import DoesAxiosRequests from '../form/mixins/DoesAxiosRequests'
-import TurboClick from '../core/TurboClick'
 import KompoResponseHandler from '../core/KompoResponseHandler'
+import { pageTimeout } from '../core/pageLife'
 
 export default {
     mixins: [Layout, IsKomponent, DoesAxiosRequests],
@@ -61,7 +61,7 @@ export default {
             if(this.emitFormData)
                 this.$emit('submit', this.jsonFormData)
         },
-        submitSuccess(r, submitElement){
+        submitSuccess(r, submitElement, declaredRedirect){
 
             this.$emit('success', r, submitElement)
 
@@ -71,27 +71,17 @@ export default {
                 return
             }
             
-            //redirect route predefined in form
+            const controllerRedirect = this.formUrl != r.request.responseURL ? r.request.responseURL : null
+            const responseRedirect = controllerRedirect || r.data.kompoRedirectTo
+
+            //one redirect only: the form's or the button's wins over the response's
             if(this.redirectUrl){
                 this.setRedirecting()
-                setTimeout( () => {this.redirect(this.redirectUrl)}, 300)
-            }
-            
-            //redirect route coming from response
-            if (r?.data?.kompoRedirectTo) {
-                setTimeout( () => {this.redirect(r?.data?.kompoRedirectTo)}, 50)
+                this.redirect(this.redirectUrl)
+            }else if(responseRedirect && !(declaredRedirect === true ? controllerRedirect : declaredRedirect)){
+                pageTimeout(this, () => {this.redirect(responseRedirect)}, 50)
             }
 
-            //redirect route coming from controller
-            if(this.formUrl != r.request.responseURL){
-
-                //if(this.component.noTurbo) {
-                    setTimeout( () => {this.redirect(r.request.responseURL)}, 50)
-
-                /*}else{
-                    new TurboClick(this.$vnode).displayResponse(r)
-                }*/
-            }
             //check responseInModal() helper
             if(r.data.inModal)
                 this.$kompo.vlModalShowFill('modal'+this.$_elKompoId, r.data.message || r.data)
@@ -124,7 +114,7 @@ export default {
             this.$_state({ redirecting: this.redirectMessage })
         },
         redirect(url) {
-            window.location.href = url
+            window._kompo.visit(url, { turbo: !this.component.noTurbo })
         },
         triggerRefreshForm(ajaxPayload){
             if(this.refreshing)
@@ -166,8 +156,8 @@ export default {
             this.$_vlOn('vlPreSubmit'+this.$_elKompoId, () => {
                 this.preSubmit()
             })
-            this.$_vlOn('vlSubmitSuccess'+this.$_elKompoId, (response, submitElement) => {
-                this.submitSuccess(response, submitElement)
+            this.$_vlOn('vlSubmitSuccess'+this.$_elKompoId, (response, submitElement, declaredRedirect) => {
+                this.submitSuccess(response, submitElement, declaredRedirect)
             })
             this.$_vlOn('vlSubmitError'+this.$_elKompoId, (error) => {
                 this.submitError(error)

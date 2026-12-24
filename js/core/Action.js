@@ -1,8 +1,8 @@
 import KompoAxios from './KompoAxios'
 import Alert from './Alert'
-import TurboClick from './TurboClick'
 import KompoResponseHandler from './KompoResponseHandler'
 import { buildJsCtx, KompoHelper } from './KompoHelper'
+import { pageTimeout, reportConnectionLost } from './pageLife'
 
 export default class Action {
 	constructor(action, vue){
@@ -37,7 +37,7 @@ export default class Action {
             Action._throttleTimestamps[throttleKey] = now
             this._executeAction(parameters)
         } else if (delay) {
-            setTimeout(() => {
+            pageTimeout(this.vue, () => {
                 this._executeAction(parameters)
             }, delay)
         } else {
@@ -76,8 +76,9 @@ export default class Action {
         }).catch(e => {
 
             this.vue.$_state({ loading: false })
+            this.vue.$kompo.vlToggleSubmit(this.vue.kompoid, true)
 
-            this.handleErrorInteraction(e)
+            this.handleErrorInteraction(e, () => this.axiosRequestAction(r, p, payload))
 
         })
     }
@@ -99,7 +100,7 @@ export default class Action {
         let parentKomponentInfo = this.getParentKomponentInfo()
 
         if(!parentKomponentInfo.canSubmit){
-            setTimeout( () => { this.submitFormAction() }, 100)
+            pageTimeout(this.vue, () => { this.submitFormAction() }, 100)
             return
         }
 
@@ -119,7 +120,7 @@ export default class Action {
             this.vue.$_state({ loading: false })
             this.vue.$_state({ isSuccess: true })
 
-            this.vue.$kompo.vlSubmitSuccess(this.vue.kompoid, r, this.vue)
+            this.vue.$kompo.vlSubmitSuccess(this.vue.kompoid, r, this.vue, this.declaredRedirect(this.interactions))
             
             // Check for dynamic response first
             if (this.handleDynamicResponse(r)) {
@@ -134,7 +135,12 @@ export default class Action {
             this.vue.$_state({ loading: false })
             this.vue.$_state({ hasError: true })
 
-            if (e instanceof axios.Cancel) {return;}
+            if (axios.isCancel(e)) return
+
+            if (!e.response) {
+                console.error(e)
+                return reportConnectionLost(this.vue, e, () => this.submitFormAction(), { isSave: true })
+            }
 
             if(e.response.status == 449){
                 let message = e.response.data.message || e.response.data
@@ -429,19 +435,30 @@ export default class Action {
     }
     redirectAction(response){
     	if(this.$_config('redirectUrl') === true){
-            setTimeout( () => { this.redirect(response.request.responseURL) }, 300)
+            const isPage = (response.headers['content-type'] || '').includes('text/html')
+            this.redirect(response.request.responseURL, isPage)
         }else if(this.$_config('redirectUrl')){
-            setTimeout( () => { this.redirect(this.$_config('redirectUrl')) }, 300)
+            this.redirect(this.$_config('redirectUrl'))
         }
     }
 
     /* internal */
-    redirect(url){
-        if(this.vue.component && this.vue.component.turbo){
-            new TurboClick(this.vue.$vnode, url).trigger()
-        }else{
-            window.location.href = url
+    /** The redirect that runs on success: a url, true to follow the response, or undefined. */
+    declaredRedirect(interactions){
+        for (const { interactionType, action } of interactions || []) {
+            if (interactionType != 'success' || action.actionType == 'axiosRequest') continue
+
+            const redirectUrl = action.actionType == 'redirect' ? action.config.redirectUrl : this.declaredRedirect(action.interactions)
+            if (redirectUrl) return redirectUrl
         }
+    }
+    redirect(url, isPage = true){
+        const component = this.vue.component
+
+        window._kompo.visit(url, {
+            turbo: isPage && !this.vue.$_config('turboDisabled'),
+            vnode: component && component.turbo ? this.vue.$vnode : null,
+        })
     }
     getPayloadFor(payloadKey) {
         return Object.assign(
@@ -458,7 +475,12 @@ export default class Action {
             formData.append('kompoConfirmed', this.warningConfirmed)
         return formData
     }
-    handleErrorInteraction(e){
+    handleErrorInteraction(e, retry){
+        if(retry && !this.$_config('pollingInterval')) //a poll tries again by itself
+            reportConnectionLost(this.vue, e, retry, {
+                isSave: this.actionType == 'axiosRequest' && this.$_kAxios.$_routeMethod != 'GET'
+            })
+
         if(this.vue.$_hasInteractionsOfType(this, 'error')){
            this.vue.$_runInteractionsOfType(this, 'error', e.response) //Errors need a .response to be like the success response
         }else{
@@ -543,7 +565,7 @@ export default class Action {
 
                 this.vue.$_state({ loading: false })
 
-                this.handleErrorInteraction(e)
+                this.handleErrorInteraction(e, () => this.runKompoInfoSpecifications(axiosRequestFunc, komponentFillFunc, resetFilters))
 
             })
     }

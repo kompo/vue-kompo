@@ -47,6 +47,7 @@ import BaseElement from '../element/mixins/BaseElement'
 import DoesAxiosRequests from '../form/mixins/DoesAxiosRequests'
 import IsKomponent from '../mixins/IsKomponent'
 import HybridFilter from './mixins/HybridFilter'
+import { reportConnectionLost } from '../core/pageLife'
 
 export default {
     mixins: [BaseElement, IsKomponent, DoesAxiosRequests, HybridFilter],
@@ -350,9 +351,15 @@ export default {
             .catch(e => {
                 this.isBrowsing = false
                 console.log('Error in Query.vue', e)
-                if (e.response.status == 422){
+
+                const shown = this.pagination
+                const retry = () => { //a list browsed since then would get rows of another order
+                    if (this.pagination === shown && !this.isBrowsing) this.browseQuery(page, additive)
+                }
+
+                if (e.response?.status == 422){
                     this.$_validate(e.response.data.errors)
-                }else{
+                }else if(!reportConnectionLost(this, e, retry)){
                     this.$_kAxios.$_handleAjaxError(e) 
                 }
 

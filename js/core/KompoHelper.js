@@ -1,3 +1,5 @@
+import { pageRequest, pageTimeout } from './pageLife'
+
 /**
  * KompoHelper ($k) - A fluent API for interacting with Kompo components
  * Makes ->run() feel like being inside a Vue component
@@ -143,9 +145,9 @@ export default class KompoHelper {
      */
     redirect(url, delay = 0) {
         if (delay) {
-            setTimeout(() => window.location.href = url, delay)
+            pageTimeout(this.vue, () => window._kompo.visit(url), delay)
         } else {
-            window.location.href = url
+            window._kompo.visit(url)
         }
         return this
     }
@@ -1183,7 +1185,7 @@ class KompoHttpRequest {
                 requestConfig.data = formData
             }
 
-            const response = await axios(requestConfig)
+            const response = await pageRequest(this.$k.vue, requestConfig)
 
             // Process response chain
             await this._processChain(response)

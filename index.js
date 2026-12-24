@@ -15,7 +15,15 @@ window._kompo = {
         if (spinner) {
             spinner.style.display = display
         }
-    }
+    },
+    // Every page change goes through here, so an app can replace it with its own navigation.
+    visit: function(url, { turbo = true, vnode = null } = {}){
+        if (turbo && vnode) {
+            new TurboClick(vnode, url).trigger()
+        } else {
+            window.location.href = url
+        }
+    },
 }
 
 const Kompo = {
@@ -41,8 +49,8 @@ const Kompo = {
 			vlPreSubmit(kompoid){
 	    		Kompo.events.$emit('vlPreSubmit'+kompoid)
 	    	},
-			vlSubmitSuccess(kompoid, response, submitElement){
-	    		Kompo.events.$emit('vlSubmitSuccess'+kompoid, response, submitElement)
+			vlSubmitSuccess(kompoid, response, submitElement, declaredRedirect){
+	    		Kompo.events.$emit('vlSubmitSuccess'+kompoid, response, submitElement, declaredRedirect)
 	    	},
 			vlSubmitError(kompoid, error){
 	    		Kompo.events.$emit('vlSubmitError'+kompoid, error)
@@ -196,14 +204,17 @@ const Kompo = {
 			bind: function (el, binding, vnode) {
 				el.turboClickEvent = function (e) {
 
-					if(el.href == 'javascript:void(0)' || el.target == '_blank' || e.ctrlKey)
+					if(e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)
 						return
 
-			        let targetHost = (new URL(el.href)).hostname
-			        let currentHost = (new URL(window.location.href)).hostname
-			        if (targetHost !== currentHost) {
-			        	return;
-			        }
+					if(el.href == 'javascript:void(0)' || (el.target && el.target != '_self') || el.hasAttribute('download'))
+						return
+
+					if(vnode.context.$_config('turboDisabled')) //noTurbo() may come after href()
+						return
+
+					if(new URL(el.href).origin !== window.location.origin)
+						return
 
 					if(el == e.target || el.contains(e.target)){
 
@@ -216,7 +227,7 @@ const Kompo = {
 
 						e.preventDefault()
 
-						new TurboClick(vnode, el.href).trigger()
+						window._kompo.visit(el.href, { vnode })
 			        }
 				}
 

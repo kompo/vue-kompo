@@ -1,5 +1,4 @@
 import BaseElement from '../../element/mixins/BaseElement'
-import TurboClick from '../../core/TurboClick'
 
 export default {
     mixins: [ BaseElement ],
@@ -34,12 +33,11 @@ export default {
         $_clickAction(){
             this.$_runOwnInteractions('click') //new experimental feature for TableRow
 
-            if(this.component.href){
-	            if(this.component.turbo){
-	                new TurboClick(this.$vnode, this.component.href).trigger()
-		        }else{
-		            window.location.href = this.component.href
-		        }
+            if(this.component.href && this.component.href != 'javascript:void(0)'){
+	            window._kompo.visit(this.component.href, {
+	                turbo: !this.$_config('turboDisabled'),
+	                vnode: this.component.turbo ? this.$vnode : null,
+	            })
 		    }
         },
 		$_prop(propKey){ 
