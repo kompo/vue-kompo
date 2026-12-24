@@ -120,7 +120,7 @@ export default class Action {
             this.vue.$_state({ loading: false })
             this.vue.$_state({ isSuccess: true })
 
-            this.vue.$kompo.vlSubmitSuccess(this.vue.kompoid, r, this.vue)
+            this.vue.$kompo.vlSubmitSuccess(this.vue.kompoid, r, this.vue, this.declaredRedirect(this.interactions))
             
             // Check for dynamic response first
             if (this.handleDynamicResponse(r)) {
@@ -135,7 +135,12 @@ export default class Action {
             this.vue.$_state({ loading: false })
             this.vue.$_state({ hasError: true })
 
-            if (!e.response) return reportConnectionLost(this.vue, e, () => this.submitFormAction(), { isSave: true })
+            if (axios.isCancel(e)) return
+
+            if (!e.response) {
+                console.error(e)
+                return reportConnectionLost(this.vue, e, () => this.submitFormAction(), { isSave: true })
+            }
 
             if(e.response.status == 449){
                 let message = e.response.data.message || e.response.data
@@ -438,6 +443,15 @@ export default class Action {
     }
 
     /* internal */
+    /** The redirect that runs on success: a url, true to follow the response, or undefined. */
+    declaredRedirect(interactions){
+        for (const { interactionType, action } of interactions || []) {
+            if (interactionType != 'success' || action.actionType == 'axiosRequest') continue
+
+            const redirectUrl = action.actionType == 'redirect' ? action.config.redirectUrl : this.declaredRedirect(action.interactions)
+            if (redirectUrl) return redirectUrl
+        }
+    }
     redirect(url, isPage = true){
         const component = this.vue.component
 

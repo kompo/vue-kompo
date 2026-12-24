@@ -49,8 +49,8 @@ const Kompo = {
 			vlPreSubmit(kompoid){
 	    		Kompo.events.$emit('vlPreSubmit'+kompoid)
 	    	},
-			vlSubmitSuccess(kompoid, response, submitElement){
-	    		Kompo.events.$emit('vlSubmitSuccess'+kompoid, response, submitElement)
+			vlSubmitSuccess(kompoid, response, submitElement, declaredRedirect){
+	    		Kompo.events.$emit('vlSubmitSuccess'+kompoid, response, submitElement, declaredRedirect)
 	    	},
 			vlSubmitError(kompoid, error){
 	    		Kompo.events.$emit('vlSubmitError'+kompoid, error)
