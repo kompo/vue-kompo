@@ -431,9 +431,9 @@ export default class Action {
     redirectAction(response){
     	if(this.$_config('redirectUrl') === true){
             const isPage = (response.headers['content-type'] || '').includes('text/html')
-            pageTimeout(this.vue, () => { this.redirect(response.request.responseURL, isPage) }, 300)
+            this.redirect(response.request.responseURL, isPage)
         }else if(this.$_config('redirectUrl')){
-            pageTimeout(this.vue, () => { this.redirect(this.$_config('redirectUrl')) }, 300)
+            this.redirect(this.$_config('redirectUrl'))
         }
     }
 

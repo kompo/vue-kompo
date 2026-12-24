@@ -18,11 +18,13 @@
 <script>
 import EmitsEvents from '../mixins/EmitsEvents'
 
+const alerts = [] //shared, so a message shown before a redirect is still there on the next page
+
 export default {
     mixins: [EmitsEvents],
     data(){
         return {
-            alerts : [],
+            alerts,
             zIndex: 2500, //higher than Modal's 2000
             initialId: 0
         }

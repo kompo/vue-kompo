@@ -74,7 +74,7 @@ export default {
             //redirect route predefined in form
             if(this.redirectUrl){
                 this.setRedirecting()
-                pageTimeout(this, () => {this.redirect(this.redirectUrl)}, 300)
+                this.redirect(this.redirectUrl)
             }
             
             //redirect route coming from response
