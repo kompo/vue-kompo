@@ -33,7 +33,7 @@ export default {
         $_clickAction(){
             this.$_runOwnInteractions('click') //new experimental feature for TableRow
 
-            if(this.component.href){
+            if(this.component.href && this.component.href != 'javascript:void(0)'){
 	            window._kompo.visit(this.component.href, {
 	                turbo: !this.$_config('turboDisabled'),
 	                vnode: this.component.turbo ? this.$vnode : null,
