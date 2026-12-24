@@ -47,6 +47,7 @@ export default {
 
             return Object.assign(
                 this.$_config('attrs') || {},
+                { 'aria-busy': _.get(this.component, 'state.loading') ? 'true' : null },
                 this.$_elementId() ? { id: this.$_elementId() } : {}
             )
         },

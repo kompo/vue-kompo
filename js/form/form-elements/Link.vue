@@ -20,7 +20,8 @@ export default {
             return {
                 ...this.$_defaultTriggerAttributes,
                 href: this.component.href || 'javascript:void(0)',
-                target: this.component.target
+                target: this.component.target,
+                'aria-current': this.$_config('active') ? 'page' : null
             }
         },
         $_customClassArray(){
