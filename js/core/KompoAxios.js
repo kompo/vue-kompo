@@ -140,7 +140,7 @@ export default class KompoAxios{
                 'X-Kompo-Action': 'self-method',
                 'X-Kompo-Target': this.$_kompoTarget,
             }
-        })
+        }, { isSave: true })
     }
     $_loadKomponent(payload){
         return this.$_axiosWithErrorHandling({
@@ -212,12 +212,17 @@ export default class KompoAxios{
     $_axiosWithErrorHandling(axiosRequest, options){
 
         return this.$_axios(axiosRequest)
-                   .catch(e => new Promise(resolve => {
+                   .catch(e => new Promise((resolve, reject) => {
 
                         const retry = () => resolve(this.$_axiosWithErrorHandling(axiosRequest, options))
 
-                        if(!reportConnectionLost(this.$_element, e, retry, options))
-                            resolve(this.$_handleAjaxError(e))
+                        if(reportConnectionLost(this.$_element, e, retry, options))
+                            return
+
+                        if(!e.response && !axios.isCancel(e)) //the caller must not go on as if it was saved
+                            return reject(e)
+
+                        resolve(this.$_handleAjaxError(e))
 
                     }))
     }

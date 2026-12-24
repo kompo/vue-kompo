@@ -351,9 +351,15 @@ export default {
             .catch(e => {
                 this.isBrowsing = false
                 console.log('Error in Query.vue', e)
+
+                const shown = this.pagination
+                const retry = () => { //a list browsed since then would get rows of another order
+                    if (this.pagination === shown && !this.isBrowsing) this.browseQuery(page, additive)
+                }
+
                 if (e.response?.status == 422){
                     this.$_validate(e.response.data.errors)
-                }else if(!reportConnectionLost(this, e, () => this.browseQuery(page, additive))){
+                }else if(!reportConnectionLost(this, e, retry)){
                     this.$_kAxios.$_handleAjaxError(e) 
                 }
 
