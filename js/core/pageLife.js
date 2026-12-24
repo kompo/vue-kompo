@@ -9,3 +9,11 @@ export const pageRequest = (vue, request) => {
 
     return axios(request).then(unlessGone(response => response), unlessGone(error => Promise.reject(error)))
 }
+
+/** Tells the app that a request got no answer: a cancelled one is not reported. `retry` sends it again. */
+export const reportConnectionLost = (vue, error, retry, { isSave = false } = {}) => {
+    if (error.message !== 'Network Error' || !window._kompo.connectionLost) return false
+
+    window._kompo.connectionLost({ vue, retry, isSave })
+    return true
+}

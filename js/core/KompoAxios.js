@@ -1,6 +1,6 @@
 import Action from './Action'
 import Alert from './Alert'
-import { pageRequest } from './pageLife'
+import { pageRequest, reportConnectionLost } from './pageLife'
 
 export default class KompoAxios{
 
@@ -128,7 +128,7 @@ export default class KompoAxios{
                 'X-Kompo-Info': this.$_getKompoInfo(),
                 'X-Kompo-Action': 'order-items'
             }
-        })
+        }, { isSave: true })
     }
     $_selfPostQuery(payload){
         return this.$_axiosWithErrorHandling({
@@ -209,14 +209,17 @@ export default class KompoAxios{
         return kompoInfo || ''
 
     }
-    $_axiosWithErrorHandling(axiosRequest){
+    $_axiosWithErrorHandling(axiosRequest, options){
 
         return this.$_axios(axiosRequest)
-                   .catch(e => {
+                   .catch(e => new Promise(resolve => {
 
-                        this.$_handleAjaxError(e) 
+                        const retry = () => resolve(this.$_axiosWithErrorHandling(axiosRequest, options))
 
-                    })
+                        if(!reportConnectionLost(this.$_element, e, retry, options))
+                            resolve(this.$_handleAjaxError(e))
+
+                    }))
     }
     $_axios(axiosRequest){
         return pageRequest(this.$_element, axiosRequest)

@@ -2,7 +2,7 @@ import KompoAxios from './KompoAxios'
 import Alert from './Alert'
 import KompoResponseHandler from './KompoResponseHandler'
 import { buildJsCtx, KompoHelper } from './KompoHelper'
-import { pageTimeout } from './pageLife'
+import { pageTimeout, reportConnectionLost } from './pageLife'
 
 export default class Action {
 	constructor(action, vue){
@@ -76,8 +76,9 @@ export default class Action {
         }).catch(e => {
 
             this.vue.$_state({ loading: false })
+            this.vue.$kompo.vlToggleSubmit(this.vue.kompoid, true)
 
-            this.handleErrorInteraction(e)
+            this.handleErrorInteraction(e, () => this.axiosRequestAction(r, p, payload))
 
         })
     }
@@ -134,7 +135,7 @@ export default class Action {
             this.vue.$_state({ loading: false })
             this.vue.$_state({ hasError: true })
 
-            if (!e.response) {return;} //cancelled, stopped or offline
+            if (!e.response) return reportConnectionLost(this.vue, e, () => this.submitFormAction(), { isSave: true })
 
             if(e.response.status == 449){
                 let message = e.response.data.message || e.response.data
@@ -460,7 +461,12 @@ export default class Action {
             formData.append('kompoConfirmed', this.warningConfirmed)
         return formData
     }
-    handleErrorInteraction(e){
+    handleErrorInteraction(e, retry){
+        if(retry && !this.$_config('pollingInterval')) //a poll tries again by itself
+            reportConnectionLost(this.vue, e, retry, {
+                isSave: this.actionType == 'axiosRequest' && this.$_kAxios.$_routeMethod != 'GET'
+            })
+
         if(this.vue.$_hasInteractionsOfType(this, 'error')){
            this.vue.$_runInteractionsOfType(this, 'error', e.response) //Errors need a .response to be like the success response
         }else{
@@ -545,7 +551,7 @@ export default class Action {
 
                 this.vue.$_state({ loading: false })
 
-                this.handleErrorInteraction(e)
+                this.handleErrorInteraction(e, () => this.runKompoInfoSpecifications(axiosRequestFunc, komponentFillFunc, resetFilters))
 
             })
     }
