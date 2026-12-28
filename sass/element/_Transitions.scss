@@ -380,3 +380,8 @@
 .modal-leave-active .kompoModal {
     transition: all .25s cubic-bezier(0.4, 0, 1, 1);
 }
+@media (prefers-reduced-motion: reduce) {
+    .modal-enter-active .kompoModal, .modal-leave-active .kompoModal {
+        transition: none;
+    }
+}

@@ -1,5 +1,6 @@
 import Action from './Action'
 import Alert from './Alert'
+import { pageRequest, reportConnectionLost } from './pageLife'
 
 export default class KompoAxios{
 
@@ -127,7 +128,7 @@ export default class KompoAxios{
                 'X-Kompo-Info': this.$_getKompoInfo(),
                 'X-Kompo-Action': 'order-items'
             }
-        })
+        }, { isSave: true })
     }
     $_selfPostQuery(payload){
         return this.$_axiosWithErrorHandling({
@@ -139,7 +140,7 @@ export default class KompoAxios{
                 'X-Kompo-Action': 'self-method',
                 'X-Kompo-Target': this.$_kompoTarget,
             }
-        })
+        }, { isSave: true })
     }
     $_loadKomponent(payload){
         return this.$_axiosWithErrorHandling({
@@ -208,23 +209,31 @@ export default class KompoAxios{
         return kompoInfo || ''
 
     }
-    $_axiosWithErrorHandling(axiosRequest){
+    $_axiosWithErrorHandling(axiosRequest, options){
 
         return this.$_axios(axiosRequest)
-                   .catch(e => {
+                   .catch(e => new Promise((resolve, reject) => {
 
-                        this.$_handleAjaxError(e) 
+                        const retry = () => resolve(this.$_axiosWithErrorHandling(axiosRequest, options))
 
-                    })
+                        if(reportConnectionLost(this.$_element, e, retry, options))
+                            return
+
+                        if(!e.response && !axios.isCancel(e)) //the caller must not go on as if it was saved
+                            return reject(e)
+
+                        resolve(this.$_handleAjaxError(e))
+
+                    }))
     }
     $_axios(axiosRequest){
-        return axios(axiosRequest)
+        return pageRequest(this.$_element, axiosRequest)
     }
     $_handleAjaxError(e){
 
         console.log(e)
 
-        if(e.__CANCEL__) //to catch throw axios.Cancel
+        if(!e.response) //cancelled, stopped or offline
             return
 
         if(![419, 401].includes(e.response.status))
